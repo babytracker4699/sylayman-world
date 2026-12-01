@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#304d62">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Suleman's World">
+<link rel="manifest" href="manifest.json">
+<title>Suleman's World</title>
+<style>
+:root{color-scheme:light;--ink:#243b50;--muted:#718096;--line:#e4e9ed;--bg:#f6f8fa;--card:#fff;--accent:#304d62}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:16px 15px 40px}.hero{background:linear-gradient(130deg,#243d50,#49677c 70%,#8ca6b1);color:white;border-radius:22px;padding:22px}.eyebrow{font-size:10px;letter-spacing:2px;opacity:.8;font-weight:700}h1{font-size:27px;margin:9px 0 4px}.sub{font-size:12px;opacity:.85}.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:20px}.stats b{font-size:22px;display:block}.stats small{font-size:10px;opacity:.8}
+nav{display:flex;gap:7px;overflow:auto;padding:14px 0 10px;scrollbar-width:none}nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);border-radius:20px;padding:9px 13px;font-size:12px}nav button.active,.primary{background:var(--accent);color:white;border-color:var(--accent)}
+h2{font-size:17px;margin:0}.section{margin-top:16px}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}.muted{color:var(--muted);font-size:11px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.tile{text-align:left;color:var(--ink);min-height:100px}.tile span{font-size:21px}.tile b{display:block;font-size:13px;margin:8px 0 3px}.tile small{font-size:10px;color:var(--muted)}button{cursor:pointer;font:inherit}.btn{border:0;border-radius:11px;padding:10px 14px;font-size:12px;font-weight:650}.secondary{background:#edf1f4;color:var(--ink)}.danger{background:#a64b4b;color:white}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.panel{margin-bottom:10px}.big{font-size:24px;font-weight:750;margin:5px 0}.record{padding:11px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px}.record:last-child{border:0}.record strong{display:block}.record small{color:var(--muted);font-size:10px}.pill{font-size:10px;padding:4px 8px;border-radius:20px;background:#edf1f4;color:var(--muted)}.empty{text-align:center;padding:17px 4px;color:var(--muted);font-size:12px}
+label{display:block;font-size:11px;color:var(--muted);font-weight:650;margin:12px 0 5px}input,select,textarea{width:100%;border:1px solid var(--line);background:#f8fafb;color:var(--ink);padding:11px;border-radius:10px;font-size:13px}textarea{min-height:65px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.notice{font-size:11px;line-height:1.55;background:#edf1f4;padding:12px;border-radius:12px;color:#627181;margin-top:12px}.footer{text-align:center;color:var(--muted);font-size:10px;margin-top:22px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body><main>
+<header class="hero"><div class="eyebrow">YOUR FAMILY · YOUR LITTLE ONE</div><h1>Suleman's World ✦</h1><div class="sub">A little record of every precious moment.</div><div class="stats"><div><b id="feedStat">0</b><small>FEEDS TODAY</small></div><div><b id="sleepStat">0h</b><small>RECORDED SLEEP</small></div><div><b id="diaperStat">0</b><small>DIAPER CHANGES</small></div></div></header>
+<nav id="tabs"></nav><div id="content"></div><div class="footer">SULEMAN'S WORLD · MADE WITH LOVE BY HIS PARENTS</div>
+<input id="importFile" type="file" accept="application/json" hidden>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10),now=()=>new Date().toISOString().slice(0,16),key='suleman_world_v1';
+let data={records:[]},tab='Home',formOpen=false;
+try{data=JSON.parse(localStorage.getItem(key))||data}catch(e){} if(!Array.isArray(data.records))data.records=[];
+const types=[['Home','⌂'],['Feeding','🍼'],['Sleep','🌙'],['Diapers','🧷'],['Health','♡'],['Growth','📏'],['Vaccines','💉'],['Memories','📸'],['Reminders','⏰'],['Activities','🛁'],['Reports','✦'],['Backup','⇧']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>localStorage.setItem(key,JSON.stringify(data));
+const all=t=>data.records.filter(x=>x.type===t).sort((a,b)=>(b.time||'').localeCompare(a.time||''));
+const day=(t,d=today())=>all(t).filter(x=>x.date===d);
+const count=(t,d=today())=>day(t,d).length;
+const fmt=t=>{try{return new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return t||''}};
+const dayfmt=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+function add(type,obj){data.records.push({id:Date.now()+Math.random(),type,date:obj.date||today(),time:obj.time||now(),...obj});save();formOpen=false;render()}
+function remove(id){if(confirm('Delete this entry?')){data.records=data.records.filter(x=>String(x.id)!==String(id));save();render()}}
+function list(items){if(!items.length)return '<div class="empty">Nothing recorded yet. Start by adding an entry. ♡</div>';return items.slice(0,40).map(x=>`<div class="record"><div><strong>${esc(x.title||x.kind||x.type)}</strong><small>${esc(fmt(x.time))}${x.notes?' · '+esc(x.notes):''}</small></div><div style="display:flex;gap:6px;align-items:center"><span class="pill">${esc(x.detail||x.amount||x.duration||'')}</span><button class="btn secondary" data-del="${esc(x.id)}">×</button></div></div>`).join('')}
+function panel(title,body,extra=''){return `<section class="section"><div class="head"><h2>${title}</h2>${extra}</div>${body}</section>`}
+function tile(icon,title,desc){return `<button class="tile" data-tab="${title}"><span>${icon}</span><b>${title}</b><small>${desc}</small></button>`}
+function field(label,name,type='text',opts={}){let el=type==='select'?`<select name="${name}">${opts.values.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${name}" placeholder="Optional notes"></textarea>`:`<input name="${name}" type="${type}" ${opts.value!==undefined?`value="${esc(opts.value)}"`:''} ${opts.step?`step="${opts.step}"`:''} ${opts.min!==undefined?`min="${opts.min}"`:''} ${opts.required?'required':''} ${opts.accept?`accept="${opts.accept}"`:''}>`;return `<label>${label}</label>${el}`}
+function entryForm(type){
+let f='';
+if(type==='Feeding')f=`<div class="formgrid">${field('Feeding type','kind','select',{values:['Breastfeeding','Expressed breast milk','Formula','Other']})}${field('Side / method','side','select',{values:['Both','Left','Right','Bottle','Not applicable']})}${field('Amount (ml, if known)','amount','number',{min:0})}${field('Duration (minutes)','duration','number',{min:0})}</div>${field('Date and time','time','datetime-local',{value:now(),required:true})}${field('Notes','notes','textarea')}`;
+if(type==='Sleep')f=`<div class="formgrid">${field('Sleep start','time','datetime-local',{value:now(),required:true})}${field('Wake-up time','end','datetime-local',{value:now()})}</div>${field('Notes','notes','textarea')}`;
+if(type==='Diapers')f=`${field('Change type','kind','select',{values:['Wet','Dirty','Both']})}${field('Date and time','time','datetime-local',{value:now()})}${field('Notes','notes','textarea')}`;
+if(type==='Health')f=`<div class="formgrid">${field('Temperature (°C)','amount','number',{step:'0.1'})}${field('Weight (kg, optional)','weight','number',{step:'0.01'})}</div>${field('Symptom / observation','title')}${field('Date and time','time','datetime-local',{value:now()})}${field('Notes','notes','textarea')}`;
+if(type==='Growth')f=`<div class="formgrid">${field('Weight (kg)','weight','number',{step:'0.01'})}${field('Length (cm)','length','number',{step:'0.1'})}${field('Head circumference (cm)','head','number',{step:'0.1'})}</div>${field('Date','date','date',{value:today()})}${field('Notes','notes','textarea')}`;
+if(type==='Vaccines')f=`${field('Vaccine name','title','text',{required:true})}<div class="formgrid">${field('Date given','date','date',{value:today()})}${field('Next dose date','next','date')}</div>${field('Notes','notes','textarea')}`;
+if(type==='Memories')f=`${field('Milestone / memory','title','text',{required:true})}${field('Date','date','date',{value:today()})}${field('Photo','photo','file',{accept:'image/*'})}${field('Description','notes','textarea')}`;
+if(type==='Reminders')f=`${field('Reminder','title','text',{required:true})}<div class="formgrid">${field('Date','date','date',{value:today()})}${field('Time','clock','time',{value:'09:00'})}</div>${field('Notes','notes','textarea')}`;
+if(type==='Activities')f=`${field('Activity','kind','select',{values:['Bath','Massage','Tummy time','Walk','Playtime','Reading','Other']})}${field('Duration (minutes)','duration','number',{min:0})}${field('Date and time','time','datetime-local',{value:now()})}${field('Notes','notes','textarea')}`;
+return `<div class="panel"><div class="head"><h2>Add ${type.toLowerCase()}</h2><button class="btn secondary" data-cancel>Close</button></div><form data-form="${type}">${f}<div class="actions"><button class="btn primary">Save entry</button></div></form></div>`;
+}
+function home(){
+let sleep=day('Sleep').reduce((n,x)=>n+(x.end?Math.max(0,(new Date(x.end)-new Date(x.time))/3600000):0),0);
+$('feedStat').textContent=count('Feeding');$('sleepStat').textContent=sleep.toFixed(1)+'h';$('diaperStat').textContent=count('Diapers');
+let cards=[['🍼','Feeding','Milk and feeding sessions'],['🌙','Sleep','Sleep times and durations'],['🧷','Diapers','Wet and dirty changes'],['♡','Health','Temperature and observations'],['📏','Growth','Weight and measurements'],['💉','Vaccines','Vaccination history'],['📸','Memories','Photos and milestones'],['⏰','Reminders','Medicine and care reminders'],['🛁','Activities','Bath, play and daily care']];
+let reminders=all('Reminders').filter(x=>x.date>=today());
+return `<div class="section"><div class="head"><h2>Today's overview</h2><span class="muted">${dayfmt(today())}</span></div><div class="grid">${cards.map(c=>tile(...c)).join('')}</div></div>${panel('Latest feeding',`<div class="big">${count('Feeding')} <span class="muted">sessions today</span></div>${list(day('Feeding'))}`,`<button class="btn primary" data-add="Feeding">+ Add feed</button>`)}${panel('Upcoming reminders',reminders.length?list(reminders):'<div class="empty">No reminders scheduled.</div>',`<button class="btn secondary" data-add="Reminders">+ Add</button>`)}<div class="notice">This is a manual care log, not a medical monitoring device. Follow your paediatrician's advice.</div>`;
+}
+function generic(t,desc){return panel(desc,`<div class="actions"><button class="btn primary" data-add="${t}">+ Add ${t.toLowerCase()}</button></div>${list(all(t))}`)}
+function reports(){
+let ds=Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()-i);return d.toISOString().slice(0,10)}).reverse();
+let feeds=ds.reduce((a,d)=>a+count('Feeding',d),0),diapers=ds.reduce((a,d)=>a+count('Diapers',d),0),sleep=ds.reduce((a,d)=>a+day('Sleep',d).reduce((n,x)=>n+(x.end?Math.max(0,(new Date(x.end)-new Date(x.time))/3600000):0),0),0),acts=ds.reduce((a,d)=>a+count('Activities',d),0);
+return `<div class="panel"><h2>Weekly care report</h2><p class="muted">Last seven days · ${dayfmt(ds[0])} – ${dayfmt(ds[6])}</p><div class="grid" style="margin-top:14px"><div><span class="muted">Feeds</span><div class="big">${feeds}</div></div><div><span class="muted">Diaper changes</span><div class="big">${diapers}</div></div><div><span class="muted">Recorded sleep</span><div class="big">${sleep.toFixed(1)}h</div></div><div><span class="muted">Activities</span><div class="big">${acts}</div></div></div><div class="notice">This report totals only the information you entered. It does not assess whether feeding or sleep is medically sufficient.</div><div class="actions"><button class="btn primary" data-report>Download report</button></div></div><div class="panel"><h2>Today's summary</h2><p class="muted">Suleman has ${count('Feeding')} recorded feeds, ${count('Diapers')} diaper changes, ${count('Activities')} activities and ${count('Health')} health entries today.</p></div>`;
+}
+function backup(){return `<div class="panel"><h2>Family backup</h2><p class="muted">Export records on one phone and import the file on the other phone.</p><div class="actions"><button class="btn primary" data-export>Export backup</button><button class="btn secondary" data-import>Import backup</button></div><div class="notice">This version stores data separately on each phone. It does not automatically synchronise. Exported backups may contain sensitive baby information: share them privately and delete copies when no longer needed. Photos are included in backups if stored by the browser.</div><div class="actions"><button class="btn danger" data-clear>Clear all data on this phone</button></div></div>`}
+function render(){
+$('tabs').innerHTML=types.map(([n,i])=>`<button class="${tab===n?'active':''}" data-tab="${n}">${i} ${n}</button>`).join('');
+let c=tab==='Home'?home():tab==='Reports'?reports():tab==='Backup'?backup():generic(tab,({Feeding:'Milk and feeding history',Sleep:'Sleep sessions',Diapers:'Nappy changes',Health:'Health observations',Growth:'Growth measurements',Vaccines:'Vaccination records',Memories:'Photos and milestones',Reminders:'Medicine and care reminders',Activities:'Bath and daily activities'})[tab]||tab);
+if(formOpen&&['Feeding','Sleep','Diapers','Health','Growth','Vaccines','Memories','Reminders','Activities'].includes(tab))c=entryForm(tab)+c;
+$('content').innerHTML=c;
+}
+document.addEventListener('click',e=>{
+let b=e.target.closest('button');if(!b)return;
+if(b.dataset.tab){tab=b.dataset.tab;formOpen=false;render()}
+if(b.dataset.add){tab=b.dataset.add;formOpen=true;render()}
+if(b.hasAttribute('data-cancel')){formOpen=false;render()}
+if(b.dataset.del)remove(b.dataset.del);
+if(b.hasAttribute('data-export')){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='suleman-backup-'+today()+'.json';a.click();URL.revokeObjectURL(u)}
+if(b.hasAttribute('data-import'))$('importFile').click();
+if(b.hasAttribute('data-clear')&&confirm('Permanently clear all records on this phone? Export a backup first if needed.')){data.records=[];save();render()}
+if(b.hasAttribute('data-report')){let text='SULEMAN CARE REPORT · '+today()+'\n\n';['Feeding','Sleep','Diapers','Health','Growth','Vaccines','Activities','Reminders'].forEach(k=>text+=k+'\n'+all(k).map(x=>`${x.date} ${fmt(x.time)} ${x.kind||x.title||''} ${x.amount||''} ${x.notes||''}`).join('\n')+'\n\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.href=u;a.download='suleman-care-report.txt';a.click();URL.revokeObjectURL(u)}
+});
+document.addEventListener('submit',e=>{
+let f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();let type=f.dataset.form,fd=new FormData(f),obj={};
+for(let [k,v] of fd.entries())if(k!=='photo')obj[k]=v;
+if(type==='Memories'){let file=fd.get('photo');if(file&&file.size){if(file.size>1000000){alert('Please choose a photo smaller than 1 MB for reliable storage.');return}let r=new FileReader();r.onload=()=>{obj.photoData=r.result;add(type,obj)};r.readAsDataURL(file);return}}
+add(type,obj);
+});
+$('importFile').addEventListener('change',e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let incoming=JSON.parse(r.result);if(!Array.isArray(incoming.records))throw Error();let ids=new Set(data.records.map(x=>String(x.id))),fresh=incoming.records.filter(x=>!ids.has(String(x.id)));data.records.push(...fresh);save();alert(fresh.length+' new entries imported.');render()}catch(err){alert('This is not a valid Suleman backup file.')}};r.readAsText(file);e.target.value=''});
+render();
+})();
+</script>
+</body></html>

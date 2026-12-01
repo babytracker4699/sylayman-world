@@ -1,0 +1,9 @@
+{
+  "name": "Suleman's World",
+  "short_name": "Suleman's World",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#304d62",
+  "icons": []
+}
